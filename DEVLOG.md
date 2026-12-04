@@ -157,6 +157,16 @@ Key decisions:
 - Added updateTheme. It only accepts one of the two theme names, saves it with `runValidators: true`, and returns the user without the password.
 - It is a separate function from updateUser so a name or email update can never change the theme by accident.
 
+## December 2, 2026
+
+- deleteUser now removes everything the user owns, not just the user document. Before this, deleting an account left their projects, tasks, and Cloudinary images behind, even though the Profile page says they are permanently deleted.
+- The order matters. It collects the image `publicId` values from the user's projects first (they are gone once the projects are deleted), then deletes the tasks, then the projects, and deletes the user last. If something fails partway through, the account still exists and the person can simply try again.
+- The Cloudinary images are removed in the background after the response is ready, and the auth cookie is cleared.
+
+**Bugs fixed:**
+
+- The first version threw "Project is not defined" because the `Project` model was not imported in the controller. Nothing was deleted by that attempt, since the error came before any delete.
+
 ---
 
 #### **projectController.js**
@@ -212,6 +222,10 @@ Key decisions:
 - Added getDraftProjects. It returns the logged-in user's projects where `isDraft` is true, newest edited first.
 - getAllProjects still only returns non-drafts, so a draft stays off the home page until it is published.
 - Publishing a draft needed no new backend code. updateProject already accepts `isDraft` in its whitelist, so the frontend just sends `{ isDraft: false }`.
+
+## December 2, 2026
+
+- deleteProject now also deletes the project's tasks and its Cloudinary images. `findOneAndDelete` returns the deleted document, so the image IDs are still available after the project is gone.
 
 ---
 
@@ -292,6 +306,12 @@ Exports: upload (default)
 - Mixed ES module `import` with CommonJS `module.exports` — standardized to ES modules.
 - Imported the default `cloudinary` instead of `v2`.
 
+## December 2, 2026
+
+- Added deleteImages, which removes images from Cloudinary by their `publicId`.
+- It skips empty IDs and sends them in batches of 100, which is the most the Cloudinary API accepts per request.
+- It catches and logs its own errors, so a Cloudinary problem never blocks deleting a project or an account.
+
 ---
 
 ### Routes Created
@@ -361,6 +381,11 @@ All routes tested using **Thunder Client** in VS Code.
 ## November 22, 2026
 
 - Tested theme persistence through the frontend: switching themes returns a 200 with the theme in the response, the theme shows up on the user document in Atlas, and it is returned again on login and on the refresh check.
+
+## December 3, 2026
+
+- Tested deleting a project with tasks and images: the tasks were gone from the `tasks` collection in Atlas and the images were gone from the `worksmith` folder in Cloudinary.
+- Tested deleting an account with a project, tasks, and images: the user, projects, and tasks were all removed from Atlas, the images were removed from Cloudinary, the person was logged out, and a second account's data was untouched.
 
 ---
 
