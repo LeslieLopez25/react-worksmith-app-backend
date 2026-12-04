@@ -1,4 +1,7 @@
 import User from "../Models/user.js";
+import Task from "../Models/task.js";
+import { deleteImages } from "../utils/cloudinary.js";
+import Project from "../Models/project.js";
 
 export const getUser = async (req, res) => {
   try {
@@ -50,8 +53,22 @@ export const updatePassword = async (req, res) => {
 
 export const deleteUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.user.id);
+    const userId = req.user._id;
+
+    const projects = await Project.find({ user: userId }).select(
+      "images.publicId",
+    );
+    const publicIds = projects.flatMap((project) =>
+      project.images.map((image) => image.publicId),
+    );
+
+    await Task.deleteMany({ user: userId });
+    await Project.deleteMany({ user: userId });
+    const user = await User.findByIdAndDelete(userId);
     if (!user) return res.status(404).json({ message: "User not found" });
+
+    deleteImages(publicIds);
+
     res.clearCookie("token");
     res.status(200).json({ message: "Account deleted successfully" });
   } catch (error) {

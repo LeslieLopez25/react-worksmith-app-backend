@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import Project from "../Models/project.js";
 import fs from "fs";
-import cloudinary from "../utils/cloudinary.js";
+import cloudinary, { deleteImages } from "../utils/cloudinary.js";
+import Task from "../Models/task.js";
 
 const findOwnedProject = (req) =>
   Project.findOne({ _id: req.params.id, user: req.user._id });
@@ -135,6 +136,10 @@ export const deleteProject = async (req, res) => {
       user: req.user._id,
     });
     if (!project) return res.status(404).json({ message: "Project not found" });
+
+    await Task.deleteMany({ project: project._id });
+    deleteImages(project.images.map((image) => image.publicId));
+
     res.status(200).json({ message: "Project deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });

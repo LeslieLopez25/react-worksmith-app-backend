@@ -8,3 +8,14 @@ cloudinary.config({
 });
 
 export default cloudinary;
+
+export const deleteImages = async (publicIds) => {
+  const ids = publicIds.filter(Boolean);
+  for (let i = 0; i < ids.length; i += 100) {
+    try {
+      await cloudinary.api.delete_resources(ids.slice(i, i + 100));
+    } catch (error) {
+      console.error("Cloudinary cleanup failed:", error.message);
+    }
+  }
+};
