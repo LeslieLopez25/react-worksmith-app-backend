@@ -140,6 +140,15 @@ Key decisions:
 - loginUser and register now include `theme` in the user object they return, so the saved theme can be applied as soon as someone logs in.
 - getMe needed no change because it already returns the whole user, so the theme comes back on every refresh check too.
 
+## December 4, 2026
+
+- Login now returns the same 401 and the same message ("Invalid email or password") for an unknown email and for a wrong password. Before, an unknown email said "User not found", which told anyone which emails had accounts.
+- The auth cookie is now set and cleared through the cookie helpers.
+
+**Bugs fixed:**
+
+- After changing the message, the unknown-email branch still returned a 400 while the wrong-password branch returned a 401. The status code alone would still reveal which emails exist, so both are 401 now
+
 ---
 
 #### **userController.js**
@@ -166,6 +175,10 @@ Key decisions:
 **Bugs fixed:**
 
 - The first version threw "Project is not defined" because the `Project` model was not imported in the controller. Nothing was deleted by that attempt, since the error came before any delete.
+
+## December 4, 2026
+
+- deleteUser clears the cookie with clearCookieOptions so the options match how it was set.
 
 ---
 
@@ -292,6 +305,15 @@ Exports: upload (default)
 
 - The filename function now keeps the original file extension using `path.extname`. Before, names looked like `photo.png-1730...` with the extension in the middle.
 
+#### **rateLimiters.js**
+
+## December 4, 2026
+
+- Created authLimiter, which allows 20 requests per 15 minutes per IP and is used on login and register only. `/me` runs on every page load and logout is harmless, so neither is limited.
+- Created apiLimiter, a general backstop of 600 requests per 15 minutes per IP across `/api`.
+- Both return a 429 with a JSON message that the toast on the frontend can show.
+- The counters live in the server's memory, so restarting the backend resets them.
+
 ---
 
 ### Utils Created
@@ -311,6 +333,26 @@ Exports: upload (default)
 - Added deleteImages, which removes images from Cloudinary by their `publicId`.
 - It skips empty IDs and sends them in batches of 100, which is the most the Cloudinary API accepts per request.
 - It catches and logs its own errors, so a Cloudinary problem never blocks deleting a project or an account.
+
+#### **serverError.js**
+
+## December 4, 2026
+
+- Created serverError(res, error), one place for error responses, so raw error text never reaches the browser.
+- A Mongoose ValidationError returns a 400 with the first field message, a duplicate key error returns a 409 with "That value is already in use.", and a CastError returns a 400.
+- Anything else is logged on the server and returns a 500 with a generic message.
+- Replaced every `res.status(500).json({ message: error.message })` in the four controllers using a regex find and replace in VS Code.
+
+---
+
+#### **cookies.js**
+
+## December 4, 2026
+
+- Created authCookieOptions() and clearCookieOptions() so the auth cookie is defined in one place and used by login, register, logout, and deleteUser.
+- The cookie is `httpOnly`, `sameSite: "lax"`, lasts one day, and is `secure` only when `NODE_ENV` is production, so local development over `http://localhost` still works.
+- They are functions instead of constants because values read at import time would run before dotenv loads.
+- Clearing a cookie needs the same options as setting it, so clearCookieOptions is the same object without `maxAge`.
 
 ---
 
@@ -358,6 +400,12 @@ Exports: upload (default)
 - Was importing controllers directly instead of route files
 - Was using app.get() and app.put() instead of app.use() for mounting routers
 
+## December 4, 2026
+
+- Added `helmet()` right after the app is created, so every response gets the standard security headers and the `X-Powered-By` header is removed.
+- Added `app.set("trust proxy", 1)` in production only. CloudFront will be the single proxy in front of the server, so the real client IP comes from `X-Forwarded-For`. Without this, every visitor would look like the same IP and share one rate limit.
+- Added apiLimiter on `/api`, registered before the route mounts.
+
 ---
 
 ### API Testing
@@ -387,6 +435,17 @@ All routes tested using **Thunder Client** in VS Code.
 - Tested deleting a project with tasks and images: the tasks were gone from the `tasks` collection in Atlas and the images were gone from the `worksmith` folder in Cloudinary.
 - Tested deleting an account with a project, tasks, and images: the user, projects, and tasks were all removed from Atlas, the images were removed from Cloudinary, the person was logged out, and a second account's data was untouched.
 
+## December 5, 2026
+
+- Tested a profile email change to one already in use: the toast shows "That value is already in use."
+- Tested login with an unknown email and with a real email and a wrong password: both return a 401 with "Invalid email or password".
+- Tested the rate limiter in Postman's collection runner with 21 login requests: the first ones returned 401 and the rest returned 429 with the "Too many requests" message.
+
+## December 7, 2026
+
+- Confirmed the `helmet` headers (`Strict-Transport-Security`, `X-Frame-Options`, `Referrer-Policy`) on responses in both the browser and Postman.
+- Did a normal pass through login, projects, tasks, and logout. The `token` cookie is HttpOnly, SameSite Lax, and not Secure locally, it disappears on logout, and refreshing keeps the user logged in with the new JWT secret.
+
 ---
 
 ### Environment Variables Required
@@ -408,6 +467,12 @@ CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_SECRET_KEY=your_api_secret
 ```
+
+## December 4, 2026
+
+- Added `NODE_ENV=production` for the server only. It turns on the `secure` cookie flag and `trust proxy`, and is not set locally.
+- Replaced the development `JWT_SECRET` with a long random one generated with Node's `crypto.randomBytes(64)`. The production server gets its own, different secret, and neither is ever committed to git.
+- Checked that `.env` and `node_modules` are in `.gitignore`, and that `uploads/` is ignored but kept in git with a `.gitkeep`.
 
 ---
 
@@ -435,7 +500,3 @@ CLOUDINARY_SECRET_KEY=your_api_secret
 - Added getMe to authRoutes file.
 
 ---
-
-## Before deploying to AWS
-
-- Description HTML is cleaned in the browser with DOMPurify before it is displayed. Consider sanitizing it on the server before saving as well.
