@@ -2,6 +2,8 @@ import User from "../Models/user.js";
 import Task from "../Models/task.js";
 import { deleteImages } from "../utils/cloudinary.js";
 import Project from "../Models/project.js";
+import { serverError } from "../utils/serverError.js";
+import { clearCookieOptions } from "../utils/cookies.js";
 
 export const getUser = async (req, res) => {
   try {
@@ -9,7 +11,7 @@ export const getUser = async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found" });
     res.status(200).json(user);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -25,7 +27,7 @@ export const updateUser = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     res.status(200).json(updatedUser);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -47,7 +49,7 @@ export const updatePassword = async (req, res) => {
     await user.save();
     res.status(200).json({ message: "Password updated successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -69,10 +71,10 @@ export const deleteUser = async (req, res) => {
 
     deleteImages(publicIds);
 
-    res.clearCookie("token");
+    res.clearCookie("token", clearCookieOptions());
     res.status(200).json({ message: "Account deleted successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -90,6 +92,6 @@ export const updateTheme = async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found" });
     res.status(200).json(user);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };

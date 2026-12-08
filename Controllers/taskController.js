@@ -1,5 +1,6 @@
 import Task from "../Models/task.js";
 import Project from "../Models/project.js";
+import { serverError } from "../utils/serverError.js";
 
 export const createTask = async (req, res) => {
   try {
@@ -28,7 +29,7 @@ export const createTask = async (req, res) => {
 
     return res.status(201).json(savedTask);
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    return serverError(res, error);
   }
 };
 
@@ -40,7 +41,7 @@ export const getTasksByProject = async (req, res) => {
     }).populate("project", "title");
     res.status(200).json(tasks);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -63,7 +64,7 @@ export const updateTask = async (req, res) => {
     if (!task) return res.status(404).json({ message: "Task not found" });
     res.status(200).json(task);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -76,6 +77,6 @@ export const deleteTask = async (req, res) => {
     if (!task) return res.status(404).json({ message: "Task not found" });
     res.status(200).json({ message: "Task deleted successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };

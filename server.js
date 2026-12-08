@@ -12,6 +12,8 @@ import userRoutes from "./Routes/userRoutes.js";
 import authRoutes from "./Routes/authRoutes.js";
 import taskRoutes from "./Routes/taskRoutes.js";
 import projectRoutes from "./Routes/projectRoutes.js";
+import helmet from "helmet";
+import { apiLimiter } from "./middleware/rateLimiters.js";
 
 const MONGODB_URL = process.env.MONGO_URI;
 
@@ -21,6 +23,11 @@ mongoose
   .catch((err) => console.error("MongoDB connection error:", err));
 
 const app = express();
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+app.use(helmet());
+app.use(apiLimiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

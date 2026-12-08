@@ -3,6 +3,7 @@ import Project from "../Models/project.js";
 import fs from "fs";
 import cloudinary, { deleteImages } from "../utils/cloudinary.js";
 import Task from "../Models/task.js";
+import { serverError } from "../utils/serverError.js";
 
 const findOwnedProject = (req) =>
   Project.findOne({ _id: req.params.id, user: req.user._id });
@@ -31,7 +32,7 @@ export const createProject = async (req, res) => {
 
     res.status(201).json(savedProject);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -43,7 +44,7 @@ export const getAllProjects = async (req, res) => {
     }).populate("user", "name email");
     res.status(200).json(projects);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -90,7 +91,7 @@ export const updateProject = async (req, res) => {
     if (!project) return res.status(404).json({ message: "Project not found" });
     res.status(200).json(project);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -125,7 +126,7 @@ export const addProjectImage = async (req, res) => {
     res.status(201).json(project);
   } catch (error) {
     if (req.file) fs.unlink(req.file.path, () => {});
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -142,7 +143,7 @@ export const deleteProject = async (req, res) => {
 
     res.status(200).json({ message: "Project deleted successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -182,7 +183,7 @@ export const updateProjectImage = async (req, res) => {
     res.status(200).json(project);
   } catch (error) {
     removeTempFile(req);
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -202,7 +203,7 @@ export const deleteProjectImage = async (req, res) => {
 
     res.status(200).json(project);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -221,7 +222,7 @@ export const updateProjectNote = async (req, res) => {
     await project.save();
     res.status(200).json(project);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -236,7 +237,7 @@ export const deleteProjectNote = async (req, res) => {
 
     res.status(200).json(project);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
 
@@ -248,6 +249,6 @@ export const getDraftProjects = async (req, res) => {
     }).sort({ updatedAt: -1 });
     res.status(200).json(drafts);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    serverError(res, error);
   }
 };
