@@ -24,7 +24,7 @@ mongoose
 
 const app = express();
 if (process.env.NODE_ENV === "production") {
-  app.set("trust proxy", 1);
+  app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
 }
 app.use(helmet());
 app.use(apiLimiter);
@@ -46,6 +46,10 @@ app.get("/health", (req, res) => {
 
 app.get("/", (req, res) => {
   res.status(200).json({ message: "Worksmith API is running" });
+});
+
+app.get("/api/ip", (req, res) => {
+  res.json({ ip: req.ip, forwardedFor: req.headers["x-forwarded-for"] });
 });
 
 app.use("/api/auth", authRoutes);
