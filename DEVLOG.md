@@ -305,6 +305,10 @@ Exports: upload (default)
 
 - The filename function now keeps the original file extension using `path.extname`. Before, names looked like `photo.png-1730...` with the extension in the middle.
 
+## November 10, 2026
+
+- Set it up so that the uploads folder at startup.
+
 #### **rateLimiters.js**
 
 ## December 4, 2026
@@ -405,6 +409,11 @@ Exports: upload (default)
 - Added `helmet()` right after the app is created, so every response gets the standard security headers and the `X-Powered-By` header is removed.
 - Added `app.set("trust proxy", 1)` in production only. CloudFront will be the single proxy in front of the server, so the real client IP comes from `X-Forwarded-For`. Without this, every visitor would look like the same IP and share one rate limit.
 - Added apiLimiter on `/api`, registered before the route mounts.
+
+## December 10, 2026
+
+- Made the proxy setting adjustable.
+-
 
 ---
 
