@@ -24,7 +24,7 @@ mongoose
 
 const app = express();
 if (process.env.NODE_ENV === "production") {
-  app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 1);
 }
 app.use(helmet());
 app.use(apiLimiter);
