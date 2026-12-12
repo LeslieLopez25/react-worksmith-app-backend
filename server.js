@@ -48,10 +48,6 @@ app.get("/", (req, res) => {
   res.status(200).json({ message: "Worksmith API is running" });
 });
 
-app.get("/api/ip", (req, res) => {
-  res.json({ ip: req.ip, forwardedFor: req.headers["x-forwarded-for"] });
-});
-
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/projects", projectRoutes);
