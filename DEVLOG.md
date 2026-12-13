@@ -309,6 +309,10 @@ Exports: upload (default)
 
 - Set it up so that the uploads folder at startup.
 
+## December 11, 2026
+
+- The `uploads/` folder is now created at startup with `fs.mkdirSync("uploads", { recursive: true })`. Render's disk starts empty on every deploy, so a missing folder would have made the first image upload fail.
+
 #### **rateLimiters.js**
 
 ## December 4, 2026
@@ -413,7 +417,12 @@ Exports: upload (default)
 ## December 10, 2026
 
 - Made the proxy setting adjustable.
--
+
+## December 11, 2026
+
+- `trust proxy` now reads the number of proxy hops from a `TRUST_PROXY_HOPS` environment variable (default 1) in production, instead of a fixed value. Render puts several proxy layers in front of the app, so the right number was measured instead of guessed.
+- Measured it with a temporary `/api/ip` endpoint that returned `req.ip` and the `X-Forwarded-For` header. The header had three addresses: the visitor, a middle address (probably the CDN layer), and Render's internal address. With the default of 1, `req.ip` was Render's internal address, which would have made every visitor share one rate limit. With 3, `req.ip` is the visitor's real IP. The count was the same going straight to the backend and going through the static site, so `TRUST_PROXY_HOPS=3`.
+- A number is safer than `true`, because a client can send its own `X-Forwarded-For` header and `true` would trust the leftmost entry. The temporary endpoint was removed after the test.
 
 ---
 
@@ -483,6 +492,13 @@ CLOUDINARY_SECRET_KEY=your_api_secret
 - Replaced the development `JWT_SECRET` with a long random one generated with Node's `crypto.randomBytes(64)`. The production server gets its own, different secret, and neither is ever committed to git.
 - Checked that `.env` and `node_modules` are in `.gitignore`, and that `uploads/` is ignored but kept in git with a `.gitkeep`.
 
+## December 11, 2026
+
+- Render needs these on the web service: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES`, `FRONTEND_URL`, the three `CLOUDINARY_` values, and `TRUST_PROXY_HOPS=3`. `PORT` is left out because Render sets its own.
+- `MONGO_URI` points at a separate `worksmith_prod` database, so test data from local development never mixes with the live data.
+- The production `JWT_SECRET` is a different value from the local one and only exists in Render.
+- `FRONTEND_URL` is the address of the static site.
+
 ---
 
 ## August 23, 2026
@@ -509,3 +525,17 @@ CLOUDINARY_SECRET_KEY=your_api_secret
 - Added getMe to authRoutes file.
 
 ---
+
+### Deployment (Render)
+
+## December 11, 2026
+
+- Deployed the backend as a Render Web Service from the backend GitHub repository: Node runtime, build command `npm install`, start command `npm start`, Free instance, health check path `/`, auto deploy on every push.
+- MongoDB Atlas network access was updated so Render can connect.
+- Checked the live service: `/` returns "Worksmith API is running", `/api/auth/me` without a cookie returns the 401 JSON message, and the `/api/ip` test endpoint worked.
+
+## December 12, 2026
+
+**Testing:**
+
+- Tested the live site end to end: register, the cookie flags, refreshing on a deep link, creating a project, adding a note, uploading an image, dragging a task, changing the theme, and deleting the test account. The data was gone from the `worksmith_prod` database afterward.
