@@ -73,21 +73,6 @@ All routes are under `/api`. Routes marked **auth** need the login cookie.
 - `helmet` sets security headers.
 - Uploads are limited to JPG and PNG files up to 5MB.
 
-## Deployment
-
-This API runs as a Render Web Service (build `npm install`, start `npm start`). In production, also set:
-
-```
-NODE_ENV=production
-TRUST_PROXY_HOPS=3
-```
-
-- `NODE_ENV=production` turns on the `Secure` cookie flag and the proxy setting.
-- `TRUST_PROXY_HOPS` is the number of proxies between a visitor and the server, so rate limiting sees each visitor's real IP. On Render it is 3, which I measured with a temporary endpoint rather than guessing.
-- Use a separate database and a separate `JWT_SECRET` from your local ones. Don't set `PORT`, because Render provides it.
-
-The frontend is a Render Static Site that rewrites `/api/*` to this service, so the browser only sees one address.
-
 ## Devlog
 
 I kept a developer log while building this. See `DEVLOG.md`.
